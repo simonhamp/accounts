@@ -511,6 +511,15 @@ class Invoice extends Model
         return $this->total_amount < 0;
     }
 
+    /**
+     * Credit notes reverse a specific invoice, and invoices still without a
+     * person have no number series to take the copy's number from.
+     */
+    public function canBeDuplicated(): bool
+    {
+        return $this->person_id !== null && ! $this->isCreditNote();
+    }
+
     public function stripeTransactions(): HasManyThrough
     {
         return $this->hasManyThrough(

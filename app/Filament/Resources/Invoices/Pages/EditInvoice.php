@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices\Pages;
 
 use App\Enums\InvoiceStatus;
+use App\Filament\Resources\Invoices\Actions\DuplicateInvoiceAction;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Quotes\QuoteResource;
 use App\Filament\Resources\StripeTransactions\StripeTransactionResource;
@@ -233,6 +234,8 @@ class EditInvoice extends EditRecord
                 ->color('gray')
                 ->visible(fn () => $this->record->quote !== null)
                 ->url(fn () => QuoteResource::getUrl('edit', ['record' => $this->record->quote])),
+
+            DuplicateInvoiceAction::make(),
 
             DeleteAction::make(),
         ];
