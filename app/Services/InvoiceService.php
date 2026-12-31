@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\InvoiceStatus;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Person;
@@ -212,6 +213,56 @@ class InvoiceService
             $invoice->markAsFinalized();
 
             return $invoice->fresh();
+        });
+    }
+
+    /**
+     * Create a Reviewed copy of an invoice with the next invoice number, dated
+     * today, with the same payment term and line items. Everything tied to the
+     * original stays behind: its payments, PDFs, email history, imported file
+     * and Stripe transactions.
+     */
+    public function duplicate(Invoice $invoice): Invoice
+    {
+        if (! $invoice->canBeDuplicated()) {
+            throw new \Exception('Credit notes and invoices without a person cannot be duplicated.');
+        }
+
+        return DB::transaction(function () use ($invoice) {
+            $copy = $invoice->replicate(except: [
+                'parent_invoice_id',
+                'invoice_number',
+                'due_date',
+                'write_off_amount',
+                'amount_eur',
+                'pdf_path',
+                'pdf_path_en',
+                'generated_at',
+                'sent_at',
+                'sent_to',
+                'status',
+                'original_file_path',
+                'extracted_data',
+                'error_message',
+                'current_state_hash',
+                'generated_state_hash',
+            ]);
+
+            $copy->invoice_number = $invoice->person->allocateNextInvoiceNumber();
+            $copy->invoice_date = today();
+            $copy->due_date = $invoice->due_date && $invoice->invoice_date
+                ? today()->addDays((int) $invoice->invoice_date->diffInDays($invoice->due_date))
+                : null;
+            $copy->status = InvoiceStatus::Reviewed;
+            $copy->save();
+
+            foreach ($invoice->items()->orderBy('id')->get() as $item) {
+                $copy->items()->save($item->replicate(except: ['stripe_transaction_id']));
+            }
+
+            $copy->save();
+
+            return $copy->fresh();
         });
     }
 

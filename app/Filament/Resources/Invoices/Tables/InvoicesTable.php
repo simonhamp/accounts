@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices\Tables;
 
 use App\Enums\InvoiceStatus;
+use App\Filament\Resources\Invoices\Actions\DuplicateInvoiceAction;
 use App\Filament\Resources\Quotes\QuoteResource;
 use App\Filament\Resources\StripeTransactions\StripeTransactionResource;
 use App\Services\InvoiceService;
@@ -157,6 +158,7 @@ class InvoicesTable
                                     ->send();
                             }
                         }),
+                    DuplicateInvoiceAction::make(),
                     Action::make('markSent')
                         ->label('Mark as Sent')
                         ->icon('heroicon-o-paper-airplane')
